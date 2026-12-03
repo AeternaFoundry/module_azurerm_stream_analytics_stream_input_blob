@@ -83,6 +83,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.stream_analytics_stream_input_blobs : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_blobs : (
         length(v.date_format) > 0
       )
     ])
@@ -123,11 +131,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.stream_analytics_stream_input_blobs : (
+        contains(["Avro", "Csv", "Json"], v.serialization.type)
+      )
+    ])
+    error_message = "must be one of: Avro, Csv, Json"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_blobs : (
         v.serialization.field_delimiter == null || (contains([" ", ",", "\t", "|", ";"], v.serialization.field_delimiter))
       )
     ])
     error_message = "must be one of:  , ,, 	, |, ;"
   }
-  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_blobs : (
+        v.serialization.encoding == null || (contains(["UTF8"], v.serialization.encoding))
+      )
+    ])
+    error_message = "must be one of: UTF8"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_blobs : (
+        v.authentication_mode == null || (contains(["ConnectionString", "Msi"], v.authentication_mode))
+      )
+    ])
+    error_message = "must be one of: ConnectionString, Msi"
+  }
 }
 
