@@ -6,9 +6,9 @@ Required:
     - name
     - path_pattern
     - resource_group_name
-    - storage_account_key
-    - storage_account_key_key_vault_id (optional, alternative to storage_account_key)
-    - storage_account_key_key_vault_secret_name (optional, alternative to storage_account_key)
+    - storage_account_key (or both of the two fields below)
+    - storage_account_key_key_vault_id (with storage_account_key_key_vault_secret_name, reads storage_account_key from Key Vault instead)
+    - storage_account_key_key_vault_secret_name (with storage_account_key_key_vault_id, reads storage_account_key from Key Vault instead)
     - storage_account_name
     - storage_container_name
     - stream_analytics_job_name
@@ -19,6 +19,11 @@ Required:
         - type (required)
 Optional:
     - authentication_mode
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -26,7 +31,7 @@ EOT
     name                                      = string
     path_pattern                              = string
     resource_group_name                       = string
-    storage_account_key                       = string
+    storage_account_key                       = optional(string)
     storage_account_key_key_vault_id          = optional(string)
     storage_account_key_key_vault_secret_name = optional(string)
     storage_account_name                      = string
@@ -39,7 +44,21 @@ EOT
       field_delimiter = optional(string)
       type            = string
     })
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_blobs : (
+        v.storage_account_key != null || (v.storage_account_key_key_vault_id != null && v.storage_account_key_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set storage_account_key, or both storage_account_key_key_vault_id and storage_account_key_key_vault_secret_name"
+  }
   validation {
     condition = alltrue([
       for k, v in var.stream_analytics_stream_input_blobs : (
@@ -99,7 +118,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.stream_analytics_stream_input_blobs : (
-        length(v.storage_account_key) > 0
+        v.storage_account_key == null || (length(v.storage_account_key) > 0)
       )
     ])
     error_message = "must not be empty"
